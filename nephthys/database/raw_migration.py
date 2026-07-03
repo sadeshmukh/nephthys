@@ -10,8 +10,14 @@ class RawTable(Table):
 def postgresql_code_block(sql: str) -> str:
     """Wraps the given SQL in a DO block, to allow multiple SQL statements
     to be executed with one call to `RawTable.raw()`"""
+    # Inside a PL/pgSQL block, the statement before END must be terminated
+    # with a semicolon, otherwise Postgres fails with "unexpected end of
+    # function definition at end of input".
+    sql = sql.rstrip()
+    if not sql.endswith(";"):
+        sql += ";"
     return f"""
-    DO $nephthys_migration_block$ 
+    DO $nephthys_migration_block$
         BEGIN
         {sql}
         END
