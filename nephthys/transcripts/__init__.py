@@ -4,6 +4,7 @@ from typing import Type
 from nephthys.transcripts.transcript import Transcript
 from nephthys.transcripts.transcripts.alchemize import Alchemize
 from nephthys.transcripts.transcripts.beest import Beest
+from nephthys.transcripts.transcripts.breadboard import Breadboard
 from nephthys.transcripts.transcripts.construct import Construct
 from nephthys.transcripts.transcripts.fallout import Fallout
 from nephthys.transcripts.transcripts.flavortown import Flavortown
@@ -40,4 +41,5 @@ transcripts: List[Type[Transcript]] = [
     Stardance,
     Alchemize,
     Outpost,
+    Breadboard,
 ]
