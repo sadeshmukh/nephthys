@@ -4,10 +4,11 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      # Coolify injects the proxy and generates a domain for port 3000.
-      # BASE_URL follows the generated FQDN automatically.
-      - SERVICE_FQDN_NEPHTHYS_3000
-      - BASE_URL=${SERVICE_FQDN_NEPHTHYS_3000}
+      # Coolify exposes SERVICE_URL_* as the full https:// URL of the
+      # configured domain. (SERVICE_FQDN_* is the bare host with no scheme,
+      # and the _3000 port-suffixed variant tacks on the internal :3000 —
+      # both break Slack image_url / request URLs.)
+      - BASE_URL=${SERVICE_URL_NEPHTHYS}
       - ENVIRONMENT=production
       - PORT=3000
       # Wired to the bundled postgres service below.
