@@ -1,0 +1,66 @@
+services:
+  nephthys:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      # Coolify injects the proxy and generates a domain for port 3000.
+      # BASE_URL follows the generated FQDN automatically.
+      - SERVICE_FQDN_NEPHTHYS_3000
+      - BASE_URL=${SERVICE_FQDN_NEPHTHYS_3000}
+      - ENVIRONMENT=production
+      - PORT=3000
+      # Wired to the bundled postgres service below.
+      - DATABASE_URL=postgres://postgres:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/${POSTGRES_DB:-nephthys}
+      - RUN_MIGRATIONS=${RUN_MIGRATIONS:-true}
+      # --- Slack (set these in the Coolify environment variables UI) ---
+      - SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN}
+      - SLACK_USER_TOKEN=${SLACK_USER_TOKEN}
+      - SLACK_SIGNING_SECRET=${SLACK_SIGNING_SECRET}
+      - SLACK_MAINTAINER_ID=${SLACK_MAINTAINER_ID}
+      - SLACK_HEARTBEAT_CHANNEL=${SLACK_HEARTBEAT_CHANNEL}
+      - SLACK_TICKET_CHANNEL=${SLACK_TICKET_CHANNEL}
+      - SLACK_BTS_CHANNEL=${SLACK_BTS_CHANNEL}
+      - SLACK_HELP_CHANNEL=${SLACK_HELP_CHANNEL}
+      # --- App config ---
+      - PROGRAM=${PROGRAM:-flavortown}
+      - APP_TITLE=${APP_TITLE:-Helper Heidi}
+      - HACK_CLUB_AI_API_KEY=${HACK_CLUB_AI_API_KEY}
+      # --- Optional (safe to leave unset) ---
+      - DAILY_SUMMARY=${DAILY_SUMMARY:-true}
+      - ENABLE_FEEDBACK=${ENABLE_FEEDBACK:-false}
+      - STALE_TICKET_DAYS=${STALE_TICKET_DAYS:-}
+      - LOG_LEVEL=${LOG_LEVEL:-WARNING}
+      - LOG_LEVEL_STDERR=${LOG_LEVEL_STDERR:-}
+      - LOG_LEVEL_OTEL=${LOG_LEVEL_OTEL:-}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-nephthys}
+      - OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:-}
+      - OTEL_EXPORTER_OTLP_LOGS_BASIC_AUTH=${OTEL_EXPORTER_OTLP_LOGS_BASIC_AUTH:-}
+    expose:
+      - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - POSTGRES_DB=${POSTGRES_DB:-nephthys}
+    volumes:
+      - nephthys-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB:-nephthys}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  nephthys-pgdata:
